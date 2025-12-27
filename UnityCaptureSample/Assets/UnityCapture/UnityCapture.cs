@@ -75,22 +75,22 @@ public class UnityCapture : MonoBehaviour
         switch (CaptureInterface.SendTexture(source, Timeout, DoubleBuffering, ResizeMode, MirrorMode))
         {
             case ECaptureSendResult.SUCCESS: break;
-            case ECaptureSendResult.WARNING_FRAMESKIP:               if (!HideWarnings) Debug.LogWarning("[UnityCapture] Capture device did skip a frame read, capture frame rate will not match render frame rate."); break;
-            case ECaptureSendResult.WARNING_CAPTUREINACTIVE:         if (!HideWarnings) Debug.LogWarning("[UnityCapture] Capture device is inactive"); break;
-            case ECaptureSendResult.ERROR_UNSUPPORTEDGRAPHICSDEVICE: Debug.LogError("[UnityCapture] Unsupported graphics device (only D3D11 supported)"); break;
-            case ECaptureSendResult.ERROR_PARAMETER:                 Debug.LogError("[UnityCapture] Input parameter error"); break;
-            case ECaptureSendResult.ERROR_TOOLARGERESOLUTION:        Debug.LogError("[UnityCapture] Render resolution is too large to send to capture device"); break;
-            case ECaptureSendResult.ERROR_TEXTUREFORMAT:             Debug.LogError("[UnityCapture] Render texture format is unsupported (only basic non-HDR (ARGB32) and HDR (FP16/ARGB Half) formats are supported)"); break;
-            case ECaptureSendResult.ERROR_READTEXTURE:               Debug.LogError("[UnityCapture] Error while reading texture image data"); break;
-            case ECaptureSendResult.ERROR_INVALIDCAPTUREINSTANCEPTR: Debug.LogError("[UnityCapture] Invalid Capture Instance Pointer"); break;
+            case ECaptureSendResult.WARNING_FRAMESKIP:               if (!HideWarnings) Debug.LogWarning("[VirtualWebCam] Capture device did skip a frame read, capture frame rate will not match render frame rate."); break;
+            case ECaptureSendResult.WARNING_CAPTUREINACTIVE:         if (!HideWarnings) Debug.LogWarning("[VirtualWebCam] Capture device is inactive"); break;
+            case ECaptureSendResult.ERROR_UNSUPPORTEDGRAPHICSDEVICE: Debug.LogError("[VirtualWebCam] Unsupported graphics device (only D3D11 supported)"); break;
+            case ECaptureSendResult.ERROR_PARAMETER:                 Debug.LogError("[VirtualWebCam] Input parameter error"); break;
+            case ECaptureSendResult.ERROR_TOOLARGERESOLUTION:        Debug.LogError("[VirtualWebCam] Render resolution is too large to send to capture device"); break;
+            case ECaptureSendResult.ERROR_TEXTUREFORMAT:             Debug.LogError("[VirtualWebCam] Render texture format is unsupported (only basic non-HDR (ARGB32) and HDR (FP16/ARGB Half) formats are supported)"); break;
+            case ECaptureSendResult.ERROR_READTEXTURE:               Debug.LogError("[VirtualWebCam] Error while reading texture image data"); break;
+            case ECaptureSendResult.ERROR_INVALIDCAPTUREINSTANCEPTR: Debug.LogError("[VirtualWebCam] Invalid Capture Instance Pointer"); break;
         }
     }
 
     public class Interface
     {
-        [System.Runtime.InteropServices.DllImport("UnityCapturePlugin")] extern static System.IntPtr CaptureCreateInstance(int CapNum);
-        [System.Runtime.InteropServices.DllImport("UnityCapturePlugin")] extern static void CaptureDeleteInstance(System.IntPtr instance);
-        [System.Runtime.InteropServices.DllImport("UnityCapturePlugin")] extern static ECaptureSendResult CaptureSendTexture(System.IntPtr instance, System.IntPtr nativetexture, int Timeout, bool UseDoubleBuffering, EResizeMode ResizeMode, EMirrorMode MirrorMode, bool IsLinearColorSpace);
+        [System.Runtime.InteropServices.DllImport("VirtualWebcam")] extern static System.IntPtr CaptureCreateInstance(int CapNum);
+        [System.Runtime.InteropServices.DllImport("VirtualWebcam")] extern static void CaptureDeleteInstance(System.IntPtr instance);
+        [System.Runtime.InteropServices.DllImport("VirtualWebcam")] extern static ECaptureSendResult CaptureSendTexture(System.IntPtr instance, System.IntPtr nativetexture, int Timeout, bool UseDoubleBuffering, EResizeMode ResizeMode, EMirrorMode MirrorMode, bool IsLinearColorSpace);
         System.IntPtr CaptureInstance;
 
         public Interface(ECaptureDevice CaptureDevice)

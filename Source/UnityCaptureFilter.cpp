@@ -33,16 +33,30 @@
 #include <strsafe.h>
 #include <math.h>
 
-#define CaptureSourceName L"Unity Video Capture"
+#define CaptureSourceName L"NarikiriVTuber"
 
 //Use separate GUIDs for 64bit and 32bit so both can be installed at the same time
 #ifdef _WIN64
-DEFINE_GUID(CLSID_UnityCaptureService,    0x5c2cd55c, 0x92ad, 0x4999, 0x86, 0x66, 0x91, 0x2b, 0xd3, 0xe7, 0x00, 0x10);
-DEFINE_GUID(CLSID_UnityCaptureProperties, 0x5c2cd55c, 0x92ad, 0x4999, 0x86, 0x66, 0x91, 0x2b, 0xd3, 0xe7, 0x00, 0x11);
+DEFINE_GUID(CLSID_UnityCaptureService,    0x5c2cd55c, 0x92ad, 0x4999, 0x86, 0x66, 0x91, 0x2b, 0xd3, 0xe7, 0x00, 0xA0);
+DEFINE_GUID(CLSID_UnityCaptureProperties, 0x5c2cd55c, 0x92ad, 0x4999, 0x86, 0x66, 0x91, 0x2b, 0xd3, 0xe7, 0x00, 0xA1);
 #else
-DEFINE_GUID(CLSID_UnityCaptureService,    0x5c2cd55c, 0x92ad, 0x4999, 0x86, 0x66, 0x91, 0x2b, 0xd3, 0xe7, 0x00, 0x20);
-DEFINE_GUID(CLSID_UnityCaptureProperties, 0x5c2cd55c, 0x92ad, 0x4999, 0x86, 0x66, 0x91, 0x2b, 0xd3, 0xe7, 0x00, 0x21);
+DEFINE_GUID(CLSID_UnityCaptureService,    0x5c2cd55c, 0x92ad, 0x4999, 0x86, 0x66, 0x91, 0x2b, 0xd3, 0xe7, 0x00, 0xB0);
+DEFINE_GUID(CLSID_UnityCaptureProperties, 0x5c2cd55c, 0x92ad, 0x4999, 0x86, 0x66, 0x91, 0x2b, 0xd3, 0xe7, 0x00, 0xB1);
 #endif
+
+//#ifdef _WIN64
+//DEFINE_GUID(CLSID_UnityCaptureService, 0x5c2cd55c, 0x92ad, 0x4999, 0x86, 0x66, 0x91, 0x2b, 0xd3, 0xe7, 0x00, 0x10);
+//DEFINE_GUID(CLSID_UnityCaptureProperties, 0x5c2cd55c, 0x92ad, 0x4999, 0x86, 0x66, 0x91, 0x2b, 0xd3, 0xe7, 0x00, 0x11);
+//#else
+//DEFINE_GUID(CLSID_UnityCaptureService, 0x5c2cd55c, 0x92ad, 0x4999, 0x86, 0x66, 0x91, 0x2b, 0xd3, 0xe7, 0x00, 0x20);
+//DEFINE_GUID(CLSID_UnityCaptureProperties, 0x5c2cd55c, 0x92ad, 0x4999, 0x86, 0x66, 0x91, 0x2b, 0xd3, 0xe7, 0x00, 0x21);
+//#endif
+
+//DEFINE_GUID(CLSID_UnityCamService,
+//0x5c2cd55c, 0x92ad, 0x4999, 0x86, 0x66, 0x91, 0x2b, 0xd3, 0xe7, 0x0, 0x1);
+
+//DEFINE_GUID(IID_ICamSource,
+//0xbeffc828, 0xdd38, 0x43b8, 0xab, 0x18, 0x88, 0x9, 0xf9, 0x91, 0x7d, 0x29);
 
 //List of resolutions offered by this filter
 //If you add a higher resolution, make sure to update MAX_SHARED_IMAGE_SIZE
@@ -143,7 +157,7 @@ private:
 			case SharedImageMemory::RECEIVERES_CAPTUREINACTIVE:{
 				//Show color pattern indicating that Unity is not sending frame data yet
 				char DisplayString[128], *DisplayStrings[] = { DisplayString };
-				int DisplayStringLens[] = { sprintf_s(DisplayString, sizeof(DisplayString), "Unity has not started sending image data (Capture Device #%d)", 1+m_pReceiver->GetCapNum()) };
+				int DisplayStringLens[] = { sprintf_s(DisplayString, sizeof(DisplayString), "NarikiriVTuber has not started sending image data (Capture Device #%d)", 1+m_pReceiver->GetCapNum()) };
 				FillErrorPattern(ErrorDrawModes[EDC_UnityNeverStarted], &State, 1, DisplayStrings, DisplayStringLens, m_llFrame);
 				Sleep((DWORD)(m_avgTimePerFrame / 10000 - 1)); //just wait a bit until capturing next frame
 				break;}
@@ -155,7 +169,7 @@ private:
 			case SharedImageMemory::RECEIVERES_OLDFRAME:{
 				if (++m_llFrameMissCount < m_llFrameMissMax) break;
 				//Show color pattern when received more than X frames without new image (probably Unity stopped sending data)
-				char DisplayString[] = "Unity has stopped sending image data", *DisplayStrings[] = { DisplayString };
+				char DisplayString[] = "NarikiriVTuber has stopped sending image data", *DisplayStrings[] = { DisplayString };
 				int DisplayStringLens[] = { sizeof(DisplayString) - 1 };
 				FillErrorPattern(ErrorDrawModes[EDC_UnitySendingStopped], &State, 1, DisplayStrings, DisplayStringLens, m_llFrame);
 				break;}
@@ -542,7 +556,7 @@ private:
 			char* DisplayStrings[] = { DisplayString1, DisplayString2, DisplayString3 };
 			int DisplayStringLens[] = {
 				sprintf_s(DisplayString1, sizeof(DisplayString1), "Capture output resolution is %d x %d", State->BufWidth, State->BufHeight),
-				sprintf_s(DisplayString2, sizeof(DisplayString2), "Unity render resolution is %d x %d", InWidth, InHeight),
+				sprintf_s(DisplayString2, sizeof(DisplayString2), "NarikiriVTuber render resolution is %d x %d", InWidth, InHeight),
 				sprintf_s(DisplayString3, sizeof(DisplayString3), "please set these to match"),
 			};
 			FillErrorPattern(ErrorDrawModes[EDC_ResolutionMismatch], State, 3, DisplayStrings, DisplayStringLens);
@@ -610,13 +624,15 @@ private:
 	{
 		if (FrameNumber >= 0 && FrameNumber < 5) edm = EDM_BLACK; //show errors as just black during the first 5 frames (when starting)
 		BYTE *p = State->Buf, *pEnd = State->Buf + (State->BufWidth * State->BufHeight * State->BufBPP), SkipCount = State->BufBPP - 3;
-		switch (edm)
-		{
-			case EDM_GREENKEY:    while (p != pEnd) { *(p++) = 0x00; *(p++) = 0xFE; *(p++) = 0x00;           p += SkipCount; } break; //Filled with 0x00FE00 (BGR colors)
-			case EDM_GREENYELLOW: while (p != pEnd) { *(p++) = 0x00; *(p++) = 0xFF; *(p++) = (size_t)p%0xFF; p += SkipCount; } break; //Green/yellow color pattern (BGR colors)
-			case EDM_BLUEPINK:    while (p != pEnd) { *(p++) = 0xFF; *(p++) = 0x00; *(p++) = (size_t)p%0xFF; p += SkipCount; } break; //Blue/pink color pattern (BGR colors)
-			case EDM_BLACK:       ZeroMemory(State->Buf, (State->BufWidth * State->BufHeight * State->BufBPP)); break; //Filled with black
-		}
+		//switch (edm)
+		//{
+		//	case EDM_GREENKEY:    while (p != pEnd) { *(p++) = 0x00; *(p++) = 0xFE; *(p++) = 0x00;           p += SkipCount; } break; //Filled with 0x00FE00 (BGR colors)
+		//	case EDM_GREENYELLOW: while (p != pEnd) { *(p++) = 0x00; *(p++) = 0xFF; *(p++) = (size_t)p%0xFF; p += SkipCount; } break; //Green/yellow color pattern (BGR colors)
+		//	case EDM_BLUEPINK:    while (p != pEnd) { *(p++) = 0xFF; *(p++) = 0x00; *(p++) = (size_t)p%0xFF; p += SkipCount; } break; //Blue/pink color pattern (BGR colors)
+		//	case EDM_BLACK:       ZeroMemory(State->Buf, (State->BufWidth * State->BufHeight * State->BufBPP)); break; //Filled with black
+		//}
+		// ffc7cd
+		while (p != pEnd) { *(p++) = 0xFF; *(p++) = 0xC7; *(p++) = 0xCD;           p += SkipCount; }
 
 		if (LineCount && edm != EDM_BLACK && edm != EDM_GREENKEY && State->BufHeight >= LineCount * 20)
 		{
@@ -957,8 +973,8 @@ private:
 
 		HWND hwnd = CreateDialogIndirectParamW(NULL, &md.Header, hwndParent, &MyDialogProc, (LPARAM)this);
 		SetDlgItemTextW(hwnd, 1000, L"Resolution mismatch:");
-		SetDlgItemTextW(hwnd, 1002, L"Unity never started:");
-		SetDlgItemTextW(hwnd, 1004, L"Unity sending stopped:");
+		SetDlgItemTextW(hwnd, 1002, L"NarikiriVTuber never started:");
+		SetDlgItemTextW(hwnd, 1004, L"NarikiriVTuber sending stopped:");
 		SetDlgItemTextW(hwnd, 1006, L"Display FPS:");
 		SetDlgItemTextW(hwnd, 1007, L"Show capture frame rate");
 		for (int i = 0; i < 3; i++)
