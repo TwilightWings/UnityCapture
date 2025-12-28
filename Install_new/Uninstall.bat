@@ -23,6 +23,6 @@ if '%errorlevel%' NEQ '0' (
 :gotAdmin
     pushd "%CD%"
     CD /D "%~dp0"
-    regsvr32 /u "VirtualWebcamService32.dll"
-    regsvr32 /u "VirtualWebcamService64.dll"
+    regsvr32 /i /s /u "VirtualWebcamService32.dll"
+    regsvr32 /i /s /u "VirtualWebcamService64.dll"
 :--------------------------------------

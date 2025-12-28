@@ -123,7 +123,16 @@ public:
 		m_iUnscaledBufSize = 0;
 		m_pUnscaledBuf = NULL;
 		m_RGBA16Table = NULL;
+
+		m_pDefaultImage = NULL;
+		m_iDefaultImageSize = 0;
+		m_iDefaultImageWidth = 0;
+		m_iDefaultImageHeight = 0;
+
 		GetMediaType(0, &m_mt);
+
+		// デフォルト画像をロード
+		LoadDefaultImage();
 	}
 
 	virtual ~CCaptureStream()
@@ -131,6 +140,8 @@ public:
 		delete m_pReceiver;
 		if (m_pUnscaledBuf) free(m_pUnscaledBuf);
 		if (m_RGBA16Table) free(m_RGBA16Table);
+
+		if (m_pDefaultImage) free(m_pDefaultImage);
 	}
 
 private:
@@ -176,6 +187,90 @@ private:
 		}
 		if (OutputFrameRate) RenderFPSDisplay(&State);
 		return S_OK;
+	}
+
+	void LoadDefaultImage()
+	{
+		// 実行ファイルと同じディレクトリのdefault_image.bmpを読み込む
+		WCHAR exePath[MAX_PATH];
+		WCHAR imagePath[MAX_PATH];
+
+		GetModuleFileNameW(g_hInst, exePath, MAX_PATH);
+		WCHAR* lastSlash = wcsrchr(exePath, L'\\');
+		if (lastSlash) *(lastSlash + 1) = L'\0';
+
+		StringCchPrintfW(imagePath, MAX_PATH, L"%sdefault_image.bmp", exePath);
+
+		// BMPファイルを読み込む
+		HANDLE hFile = CreateFileW(imagePath, GENERIC_READ, FILE_SHARE_READ, NULL, OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL, NULL);
+		if (hFile == INVALID_HANDLE_VALUE)
+		{
+			DebugLog("[LoadDefaultImage] Could not open default_image.bmp\n");
+			return;
+		}
+
+		BITMAPFILEHEADER bfh;
+		BITMAPINFOHEADER bih;
+		DWORD bytesRead;
+
+		ReadFile(hFile, &bfh, sizeof(BITMAPFILEHEADER), &bytesRead, NULL);
+		ReadFile(hFile, &bih, sizeof(BITMAPINFOHEADER), &bytesRead, NULL);
+
+		if (bih.biBitCount != 24 && bih.biBitCount != 32)
+		{
+			DebugLog("[LoadDefaultImage] Unsupported bit depth: %d\n", bih.biBitCount);
+			CloseHandle(hFile);
+			return;
+		}
+
+		m_iDefaultImageWidth = bih.biWidth;
+		m_iDefaultImageHeight = abs(bih.biHeight);
+		m_iDefaultImageSize = m_iDefaultImageWidth * m_iDefaultImageHeight * 3; // BGR
+
+		m_pDefaultImage = (uint8_t*)malloc(m_iDefaultImageSize);
+		if (!m_pDefaultImage)
+		{
+			CloseHandle(hFile);
+			return;
+		}
+
+		// ビットマップデータを読み込む
+		SetFilePointer(hFile, bfh.bfOffBits, NULL, FILE_BEGIN);
+
+		int srcBytesPerRow = ((bih.biWidth * bih.biBitCount + 31) / 32) * 4; // パディングを含む
+		uint8_t* tempRow = (uint8_t*)malloc(srcBytesPerRow);
+
+		// biHeightが正の場合はボトムアップ(下から上)、負の場合はトップダウン(上から下)
+		bool isBottomUp = (bih.biHeight > 0);
+
+		for (int y = 0; y < m_iDefaultImageHeight; y++)
+		{
+			ReadFile(hFile, tempRow, srcBytesPerRow, &bytesRead, NULL);
+
+			// ボトムアップの場合は反転して格納
+			int dstY = isBottomUp ? y : (m_iDefaultImageHeight - 1 - y);
+			uint8_t* dstRow = m_pDefaultImage + dstY * m_iDefaultImageWidth * 3;
+
+			if (bih.biBitCount == 24)
+			{
+				memcpy(dstRow, tempRow, m_iDefaultImageWidth * 3);
+			}
+			else // 32bit
+			{
+				for (int x = 0; x < m_iDefaultImageWidth; x++)
+				{
+					dstRow[x * 3 + 0] = tempRow[x * 4 + 0]; // B
+					dstRow[x * 3 + 1] = tempRow[x * 4 + 1]; // G
+					dstRow[x * 3 + 2] = tempRow[x * 4 + 2]; // R
+				}
+			}
+		}
+
+		free(tempRow);
+		CloseHandle(hFile);
+
+		DebugLog("[LoadDefaultImage] Loaded default image: %dx%d (BottomUp: %d)\n",
+			m_iDefaultImageWidth, m_iDefaultImageHeight, isBottomUp);
 	}
 
 	struct ProcessJob
@@ -623,6 +718,49 @@ private:
 	static void FillErrorPattern(EErrorDrawMode edm, ProcessState* State, int LineCount = 0, char** LineStrings = NULL, int* LineLengths = NULL, LONGLONG FrameNumber = -1)
 	{
 		if (FrameNumber >= 0 && FrameNumber < 5) edm = EDM_BLACK; //show errors as just black during the first 5 frames (when starting)
+
+		// ↓ デフォルト画像がある場合はそれを使用
+		if (State->Owner->m_pDefaultImage && State->Owner->m_iDefaultImageSize > 0)
+		{
+			// デフォルト画像をリサイズして表示
+			ProcessJob Job;
+			Job.Type = (State->BufBPP == 4 ? ProcessJob::JOB_BGR_RESIZE_LINEAR : ProcessJob::JOB_BGR_RESIZE_LINEAR);
+			Job.BufIn = State->Owner->m_pDefaultImage;
+			Job.BufOut = State->Buf;
+			Job.Width = State->BufWidth;
+			Job.RowStart = 0;
+			Job.RowEnd = State->BufHeight;
+			Job.ResizeToHeight = State->BufHeight;
+			Job.ResizeFromWidth = State->Owner->m_iDefaultImageWidth;
+			Job.ResizeFromHeight = State->Owner->m_iDefaultImageHeight;
+
+			// 画像がBGRの場合とBGRAの場合で処理を分岐
+			if (State->BufBPP == 3)
+			{
+				// BGRの場合は直接リサイズ
+				State->Owner->m_ProcessWorkers.StartNewJob(Job);
+			}
+			else
+			{
+				// BGRAの場合は一旦BGRでリサイズしてからアルファチャンネルを追加
+				uint8_t* tempBuf = (uint8_t*)malloc(State->BufWidth * State->BufHeight * 3);
+				Job.BufOut = tempBuf;
+				State->Owner->m_ProcessWorkers.StartNewJob(Job);
+
+				// BGRからBGRAに変換
+				for (int i = 0; i < State->BufWidth * State->BufHeight; i++)
+				{
+					State->Buf[i * 4 + 0] = tempBuf[i * 3 + 0]; // B
+					State->Buf[i * 4 + 1] = tempBuf[i * 3 + 1]; // G
+					State->Buf[i * 4 + 2] = tempBuf[i * 3 + 2]; // R
+					State->Buf[i * 4 + 3] = 0xFF;               // A
+				}
+				free(tempBuf);
+			}
+
+			return;
+		}
+
 		BYTE *p = State->Buf, *pEnd = State->Buf + (State->BufWidth * State->BufHeight * State->BufBPP), SkipCount = State->BufBPP - 3;
 		//switch (edm)
 		//{
@@ -912,6 +1050,11 @@ private:
 	DWORD m_iUnscaledBufSize;
 	uint8_t *m_pUnscaledBuf, *m_RGBA16Table;
 	SharedImageMemory::EFormat m_RGBA16TableFormat;
+
+	uint8_t* m_pDefaultImage;
+	DWORD m_iDefaultImageSize;
+	int m_iDefaultImageWidth;
+	int m_iDefaultImageHeight;
 
 	//IAMStreamControl
 	HRESULT STDMETHODCALLTYPE StartAt(const REFERENCE_TIME *ptStart, DWORD dwCookie) override { return NOERROR; }
